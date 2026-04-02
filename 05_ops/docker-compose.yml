@@ -18,6 +18,20 @@ services:
       timeout: 5s
       retries: 5
 
+  redis:
+    image: redis:7-alpine
+    container_name: kithly_redis
+    ports:
+      - "6379:6379"
+    restart: unless-stopped
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
   core:
     build:
       context: ..
@@ -25,12 +39,16 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      redis:
+        condition: service_healthy
     environment:
       KITHLY_DB_HOST: db
       KITHLY_DB_PORT: 5432
       KITHLY_DB_NAME: kithly
       KITHLY_DB_USER: kithly_app
       KITHLY_DB_PASSWORD: ${DB_PASSWORD:-kithly_secret}
+      KITHLY_REDIS_HOST: kithly_redis
+      KITHLY_REDIS_PORT: 6379
     ports:
       - "50051:50051"
 
@@ -41,8 +59,10 @@ services:
     depends_on:
       - db
       - core
+      - redis
     environment:
       DATABASE_URL: postgresql://kithly_app:${DB_PASSWORD:-kithly_secret}@db:5432/kithly
+      REDIS_URL: redis://kithly_redis:6379
       CORE_URL: http://core:50051
       KITHLY_JWT_SECRET: ${JWT_SECRET:-change-me-in-production}
     ports:
@@ -50,3 +70,4 @@ services:
 
 volumes:
   kithly_data:
+  redis_data:

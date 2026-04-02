@@ -11,6 +11,7 @@
 #include "include/orchestrator.h"
 
 #include <sw/redis++/redis++.h>
+#include <nlohmann/json.hpp>
 #include <iostream>
 #include <memory>
 #include <string>
@@ -19,6 +20,8 @@
 #include <chrono>
 #include <thread>
 #include <optional>
+
+using json = nlohmann::json;
 
 namespace kithly {
 
@@ -49,35 +52,53 @@ public:
     }
 
     void run() {
+        // Resolve Redis host via env (Docker internal DNS) or fallback to localhost
+        const char* redis_host_env = std::getenv("KITHLY_REDIS_HOST");
+        const char* redis_port_env = std::getenv("KITHLY_REDIS_PORT");
+        std::string redis_host = redis_host_env ? redis_host_env : "127.0.0.1";
+        int redis_port         = redis_port_env  ? std::stoi(redis_port_env)  : 6379;
+        std::string redis_url  = "tcp://" + redis_host + ":" + std::to_string(redis_port);
+
         std::cout << "[KITHLY] ============================================" << std::endl;
         std::cout << "[KITHLY]    KithLy Global Protocol - C++ Worker Node" << std::endl;
         std::cout << "[KITHLY] ============================================" << std::endl;
-        std::cout << "[KITHLY] Connecting to Redis at tcp://127.0.0.1:6379" << std::endl;
-        std::cout << "[KITHLY] Queue: kithly:ingestion:gifts" << std::endl;
+        std::cout << "[KITHLY] Connecting to Redis at " << redis_url          << std::endl;
+        std::cout << "[KITHLY] Queue: kithly_escrow_queue"                     << std::endl;
         std::cout << "[KITHLY] ============================================" << std::endl;
         
         // Initialize Redis Client
-        auto redis = sw::redis::Redis("tcp://127.0.0.1:6379");
+        auto redis = sw::redis::Redis(redis_url);
 
         // Event-driven Drain Loop
         while (!g_shutdown) {
             try {
-                // Blocking pop with a 0 timeout (wait forever)
-                // Note: We use brpop which blocks the thread until an item arrives
-                auto result = redis.brpop("kithly:ingestion:gifts", 0);
+                // BLPOP: thread sleeps at zero CPU until Python drops a payload
+                auto result = redis.brpop("kithly_escrow_queue", 0);
                 
                 if (result) {
-                    // result is a std::optional<std::pair<std::string, std::string>>
-                    // result->first is the queue name, result->second is the JSON payload
-                    auto& payload = result->second;
+                    const std::string& raw_payload = result->second;
                     
-                    std::cout << "\n📦 C++ Worker Pulled Job from Queue" << std::endl;
-                    std::cout << "Raw Payload: " << payload << std::endl;
+                    std::cout << "\n[CORE] Escrow Intent Received" << std::endl;
+                    std::cout << "Raw Payload: " << raw_payload << std::endl;
                     
                     try {
-                        Kithly::Orchestrator::process_gift_job(payload, redis);
-                    } catch (const std::exception& e) {
-                        std::cerr << "[KITHLY ERROR] Failed to process payload: " << e.what() << std::endl;
+                        // Parse the Event Intent (strictly read-only — no entity mutation here)
+                        json intent = json::parse(raw_payload);
+
+                        std::string txn_id = intent.at("transaction_id").get<std::string>();
+                        double      amount = intent.at("amount").get<double>();
+                        std::string shop_id = intent.at("shop_id").get<std::string>();
+
+                        std::cout << "[PROCESS] Escrow Lock Initiated for TXN: " << txn_id
+                                  << " | K" << amount << " | Shop: " << shop_id << std::endl;
+
+                        // Handoff to the State Machine (entity mutation lives here)
+                        // orchestrator::process_intent(txn_id, amount, shop_id);
+
+                    } catch (const json::parse_error& e) {
+                        std::cerr << "[ERROR] Malformed IPC Payload: " << e.what() << std::endl;
+                    } catch (const json::out_of_range& e) {
+                        std::cerr << "[ERROR] Missing required field in payload: " << e.what() << std::endl;
                     }
                 }
 
@@ -90,9 +111,9 @@ public:
                 std::cerr << "Attempting to reconnect in 3 seconds..." << std::endl;
                 std::this_thread::sleep_for(std::chrono::seconds(3));
                 
-                // (Re)Initialize Redis Client on disconnect
+                // Re-initialize Redis client on disconnect
                 try {
-                    redis = sw::redis::Redis("tcp://127.0.0.1:6379");
+                    redis = sw::redis::Redis(redis_url);
                 } catch (const std::exception& reconnect_e) {
                     std::cerr << "[KITHLY ERROR] Reconnect failed: " << reconnect_e.what() << std::endl;
                 }

@@ -3,27 +3,45 @@ FROM gcc:13 AS builder
 
 WORKDIR /app
 
-# Install dependencies
+# 1. Install Base Dependencies
 RUN apt-get update && apt-get install -y \
     cmake \
     libpq-dev \
+    libhiredis-dev \
+    nlohmann-json3-dev \
+    git \
     && rm -rf /var/lib/apt/lists/*
 
-# Copy source
+# 2. Build redis-plus-plus from Source
+RUN git clone https://github.com/sewenew/redis-plus-plus.git \
+    && cd redis-plus-plus \
+    && mkdir build && cd build \
+    && cmake -DREDIS_PLUS_PLUS_CXX_STANDARD=17 .. \
+    && make -j$(nproc) \
+    && make install \
+    && ldconfig
+
+# 3. Copy source and Build KithLy Core
 COPY 02_core_logic/ .
 
-# Build
-RUN mkdir build && cd build \
+RUN mkdir -p build && cd build \
     && cmake -DCMAKE_BUILD_TYPE=Release .. \
     && make -j$(nproc)
 
 # Runtime image
 FROM debian:bookworm-slim
 
+# 4. Install Runtime Dependencies (No need for the compiler tools here)
 RUN apt-get update && apt-get install -y \
     libpq5 \
+    libhiredis0.14 \
     && rm -rf /var/lib/apt/lists/*
 
+# Copy the compiled redis++ libraries from the builder
+COPY --from=builder /usr/local/lib/libredis++.so* /usr/local/lib/
+RUN ldconfig
+
+# Copy the compiled KithLy executable
 COPY --from=builder /app/build/kithly_core /usr/local/bin/
 
 ENV KITHLY_PORT=50051
