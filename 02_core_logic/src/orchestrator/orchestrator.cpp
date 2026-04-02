@@ -25,8 +25,8 @@
 #include <nlohmann/json.hpp>
 #include <sw/redis++/redis++.h>
 
-namespace Kithly {
-namespace Orchestrator {
+namespace kithly {
+namespace orchestrator {
 
 std::string generate_handshake_token() {
     // Exclude confusing characters: O, 0, I, 1
@@ -55,7 +55,7 @@ void process_gift_job(const std::string& raw_json, sw::redis::Redis& redis) {
     try {
         // 1. Parse JSON
         auto parsed_json = nlohmann::json::parse(raw_json);
-        auto payload = parsed_json.get<Kithly::GiftPayload>();
+        auto payload = parsed_json.get<kithly::GiftPayload>();
         
         std::cout << "[ORCHESTRATOR] Parsed tx_id: " << payload.tx_id << std::endl;
         
@@ -101,7 +101,7 @@ void process_gift_job(const std::string& raw_json, sw::redis::Redis& redis) {
     }
 }
 
-} // namespace Orchestrator
+} // namespace orchestrator
 
 // Extended status codes for escalation
 constexpr int FORCE_CALL_PENDING = 305;
@@ -374,5 +374,5 @@ void run_escrow_watchdog() {
     std::cout << "[ESCROW WATCHDOG] Scan complete" << std::endl;
 }
 
-} // namespace Kithly
+} // namespace kithly
 

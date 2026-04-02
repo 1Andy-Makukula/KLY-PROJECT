@@ -11,7 +11,7 @@
 #include <ctime>
 #include <nlohmann/json.hpp>
 
-namespace Kithly {
+namespace kithly {
 
 /**
  * Shop - matches Shops table in SQL
@@ -80,4 +80,19 @@ struct GiftPayload {
 
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(GiftPayload, tx_id, idempotency_key, receiver_phone, shop_id, product_id, quantity)
 
-} // namespace Kithly
+template<typename T>
+struct Result {
+    bool success;
+    std::optional<T> value;
+    std::optional<std::string> error;
+
+    static Result<T> ok(T val) {
+        return {true, std::move(val), std::nullopt};
+    }
+
+    static Result<T> fail(std::string err) {
+        return {false, std::nullopt, std::move(err)};
+    }
+};
+
+} // namespace kithly

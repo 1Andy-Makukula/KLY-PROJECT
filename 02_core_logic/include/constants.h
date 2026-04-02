@@ -7,7 +7,7 @@
 
 #pragma once
 
-namespace Kithly {
+namespace kithly {
 
 /**
  * Transaction Status Codes
@@ -28,4 +28,37 @@ enum Status {
     COMPLETED        = 400    // ZRA verified delivery
 };
 
-} // namespace Kithly
+enum class GiftStatus {
+    CREATED,
+    PAID,
+    ASSIGNED,
+    PICKUP_EN_ROUTE,
+    PICKED_UP,
+    DELIVERY_EN_ROUTE,
+    DELIVERED,
+    CONFIRMED,
+    GRATITUDE_SENT,
+    COMPLETED,
+    DISPUTED,
+    RESOLVED
+};
+
+inline int status_to_db_code(GiftStatus status) {
+    switch (status) {
+        case GiftStatus::CREATED:           return 100;
+        case GiftStatus::PAID:              return 200;
+        case GiftStatus::ASSIGNED:          return 310;
+        case GiftStatus::PICKUP_EN_ROUTE:   return 320;
+        case GiftStatus::PICKED_UP:         return 330;
+        case GiftStatus::DELIVERY_EN_ROUTE: return 340;
+        case GiftStatus::DELIVERED:         return 350;
+        case GiftStatus::CONFIRMED:         return 360;
+        case GiftStatus::GRATITUDE_SENT:    return 370;
+        case GiftStatus::COMPLETED:         return 400;
+        case GiftStatus::DISPUTED:          return 800;
+        case GiftStatus::RESOLVED:          return 810;
+        default:                            return 900;
+    }
+}
+
+} // namespace kithly

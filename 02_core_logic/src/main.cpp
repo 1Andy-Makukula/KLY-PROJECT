@@ -93,7 +93,7 @@ public:
                                   << " | K" << amount << " | Shop: " << shop_id << std::endl;
 
                         // Handoff to the State Machine (entity mutation lives here)
-                        // orchestrator::process_intent(txn_id, amount, shop_id);
+                        // kithly::orchestrator::process_intent(txn_id, amount, shop_id);
 
                     } catch (const json::parse_error& e) {
                         std::cerr << "[ERROR] Malformed IPC Payload: " << e.what() << std::endl;

@@ -13,7 +13,7 @@
 #include <libpq-fe.h>
 #include <iostream>
 
-namespace Kithly {
+namespace kithly {
 
 // Earth radius in kilometers
 constexpr double EARTH_RADIUS_KM = 6371.0;
@@ -112,4 +112,4 @@ std::string find_nearest_shop(
     return shops[0].shop_id;
 }
 
-} // namespace Kithly
+} // namespace kithly

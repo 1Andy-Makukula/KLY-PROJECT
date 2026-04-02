@@ -9,7 +9,7 @@
 
 #include <string>
 
-namespace Kithly {
+namespace kithly {
 
 /**
  * Update the status_code for a transaction in Global_Gifts
@@ -31,4 +31,4 @@ bool init_db_connection();
  */
 void close_db_connection();
 
-} // namespace Kithly
+} // namespace kithly
