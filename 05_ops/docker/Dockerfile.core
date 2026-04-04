@@ -1,18 +1,26 @@
 # KithLy Core Engine - C++23 Build
-FROM gcc:13 AS builder
+FROM gcc:13-bookworm AS builder
 
 WORKDIR /app
 
-# 1. Install Base Dependencies
+# 1. Install Base Dependencies (NO libhiredis-dev from apt)
 RUN apt-get update && apt-get install -y \
     cmake \
     libpq-dev \
-    libhiredis-dev \
     nlohmann-json3-dev \
     git \
     && rm -rf /var/lib/apt/lists/*
 
-# 2. Build redis-plus-plus from Source
+# 2. Build hiredis from Source (Guarantees CMake configs are created)
+RUN git clone https://github.com/redis/hiredis.git \
+    && cd hiredis \
+    && mkdir build && cd build \
+    && cmake .. \
+    && make -j$(nproc) \
+    && make install \
+    && ldconfig
+
+# 3. Build redis-plus-plus from Source
 RUN git clone https://github.com/sewenew/redis-plus-plus.git \
     && cd redis-plus-plus \
     && mkdir build && cd build \
@@ -21,7 +29,7 @@ RUN git clone https://github.com/sewenew/redis-plus-plus.git \
     && make install \
     && ldconfig
 
-# 3. Copy source and Build KithLy Core
+# 4. Copy source and Build KithLy Core
 COPY 02_core_logic/ .
 
 RUN mkdir -p build && cd build \
@@ -31,17 +39,17 @@ RUN mkdir -p build && cd build \
 # Runtime image
 FROM debian:bookworm-slim
 
-# 4. Install Runtime Dependencies (No need for the compiler tools here)
+# 5. Install Runtime Database Dependencies
 RUN apt-get update && apt-get install -y \
     libpq5 \
-    libhiredis0.14 \
     && rm -rf /var/lib/apt/lists/*
 
-# Copy the compiled redis++ libraries from the builder
+# 6. Copy the compiled custom libraries from the builder
+COPY --from=builder /usr/local/lib/libhiredis.so* /usr/local/lib/
 COPY --from=builder /usr/local/lib/libredis++.so* /usr/local/lib/
 RUN ldconfig
 
-# Copy the compiled KithLy executable
+# 7. Copy the compiled KithLy executable
 COPY --from=builder /app/build/kithly_core /usr/local/bin/
 
 ENV KITHLY_PORT=50051

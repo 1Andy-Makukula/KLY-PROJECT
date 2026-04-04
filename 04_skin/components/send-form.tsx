@@ -15,6 +15,7 @@ type SendFormProps = {
     shop: string;
     title: string;
     price: string;
+    priceAmount: number;
   };
 };
 
@@ -28,6 +29,7 @@ export function SendForm({ item }: SendFormProps) {
   return (
     <form action={formAction} className="mx-auto max-w-2xl">
       <input type="hidden" name="itemId" value={item.id} />
+      <input type="hidden" name="amount" value={item.priceAmount} />
 
       <Card className="overflow-hidden border-slate-200">
         <CardHeader className="border-b border-slate-100 bg-surface">

@@ -39,10 +39,14 @@ double haversine_distance(const GeoPoint& a, const GeoPoint& b) {
     return EARTH_RADIUS_KM * c;
 }
 
-// Implement GeoPoint::distance_km
+} // namespace routing (temporarily close to define member in kithly::)
+
+// Implement GeoPoint::distance_km — must be in kithly:: namespace (where GeoPoint is declared)
 double GeoPoint::distance_km(const GeoPoint& other) const {
-    return haversine_distance(*this, other);
+    return routing::haversine_distance(*this, other);
 }
+
+namespace routing {
 
 /**
  * Proximity Engine for shop discovery and shop-swap
@@ -76,8 +80,8 @@ public:
         auto candidates = shop_repo_->find_nearby_with_product(
             receiver_location, 
             product_type_id, 
-            radius_km, 
-            10
+            original_shop_id, 
+            radius_km
         );
         
         if (!candidates.success) {
@@ -87,7 +91,7 @@ public:
         // Filter out original shop and sort by score
         std::vector<NearbyShop> filtered;
         for (const auto& shop : *candidates.value) {
-            if (shop.shop.id != original_shop_id) {
+            if (shop.shop.shop_id != original_shop_id) {
                 filtered.push_back(shop);
             }
         }

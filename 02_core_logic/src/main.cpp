@@ -5,10 +5,10 @@
  * =============================================================================
  */
 
-#include "include/constants.h"
-#include "include/structs.h"
-#include "include/db_connector.h"
-#include "include/orchestrator.h"
+#include "../include/constants.h"
+#include "../include/structs.h"
+#include "../include/db_connector.h"
+#include "../include/orchestrator.h"
 
 #include <sw/redis++/redis++.h>
 #include <nlohmann/json.hpp>

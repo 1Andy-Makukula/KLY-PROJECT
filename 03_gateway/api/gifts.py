@@ -131,6 +131,38 @@ class StatusHistoryEntry(BaseModel):
     by: Optional[str]
 
 
+# --- Contract Stubs: Pydantic input models for 501 endpoints ---
+
+class PaymentInput(BaseModel):
+    """Input contract for marking a gift as paid."""
+    payment_ref: str = Field(..., description="Airtel Money or payment gateway reference")
+    amount_confirmed: Optional[float] = Field(None, description="Confirmed payment amount in ZMW")
+
+
+class RiderAssignInput(BaseModel):
+    """Input contract for assigning a rider to a gift."""
+    rider_id: str = Field(..., description="UUID of the rider being assigned")
+    estimated_pickup_minutes: Optional[int] = Field(None, ge=1, description="ETA to shop in minutes")
+
+
+class ReceiptConfirmInput(BaseModel):
+    """Input contract for receiver confirming gift receipt."""
+    handshake_code: str = Field(..., min_length=4, max_length=9, description="XXXX-XXXX code from SMS")
+    rating: Optional[int] = Field(None, ge=1, le=5, description="1-5 star rating")
+    feedback: Optional[str] = Field(None, max_length=500, description="Optional feedback message")
+
+
+class DisputeInput(BaseModel):
+    """Input contract for raising a dispute on a gift."""
+    reason: str = Field(..., min_length=10, max_length=1000, description="Detailed reason for the dispute")
+    category: Optional[str] = Field(
+        None,
+        description="Dispute category",
+        json_schema_extra={"enum": ["wrong_item", "not_delivered", "damaged", "quality", "other"]}
+    )
+    evidence_urls: Optional[List[str]] = Field(None, description="URLs to supporting evidence photos")
+
+
 # === Endpoints ===
 
 @router.post("/", response_model=GiftResponse, status_code=status.HTTP_202_ACCEPTED)
@@ -289,7 +321,7 @@ async def get_gift_by_ref(
 @router.post("/{tx_id}/pay", response_model=GiftResponse)
 async def mark_paid(
     tx_id: str,
-    payment_ref: str,
+    payment: PaymentInput,
     current_user: TokenData = Depends(get_current_user)
 ):
     """Mark gift as paid. Status: 100 -> 200"""
@@ -299,7 +331,7 @@ async def mark_paid(
 @router.post("/{tx_id}/assign", response_model=GiftResponse)
 async def assign_rider(
     tx_id: str,
-    rider_id: str,
+    assignment: RiderAssignInput,
     current_user: TokenData = Depends(require_role("admin", "shop_admin"))
 ):
     """Assign a rider. Status: 200 -> 310"""
@@ -328,6 +360,7 @@ async def get_status_history(
 @router.post("/{tx_id}/confirm", response_model=GiftResponse)
 async def confirm_receipt(
     tx_id: str,
+    confirmation: ReceiptConfirmInput,
     current_user: TokenData = Depends(get_current_user)
 ):
     """Receiver confirms receipt. Status: 400 -> 500"""
@@ -337,8 +370,9 @@ async def confirm_receipt(
 @router.post("/{tx_id}/dispute")
 async def raise_dispute(
     tx_id: str,
-    reason: str,
+    dispute: DisputeInput,
     current_user: TokenData = Depends(get_current_user)
 ):
     """Raise a dispute. Status: * -> 800"""
     raise HTTPException(status_code=status.HTTP_501_NOT_IMPLEMENTED)
+

@@ -29,6 +29,7 @@ async function getItem(itemId: string) {
     shop: (data.shops as any)?.name ?? "Unknown shop",
     title: data.title as string,
     price: formatPrice(data.price_amount as number, data.currency as string),
+    priceAmount: data.price_amount as number,
   };
 }
 

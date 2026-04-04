@@ -118,7 +118,7 @@ private:
         gift.rider_id = rider_id;
         gift.assigned_at = std::chrono::system_clock::now();
         auto assigned = gift_repo_->assign_rider(gift.tx_id, rider_id);
-        if (!assigned.success) return assigned;
+        if (!assigned.success) return Result<GiftTransaction>::fail(*assigned.error);
         return gift_repo_->update_status(gift.tx_id, status_to_db_code(GiftStatus::ASSIGNED), gift.version);
     }
     
