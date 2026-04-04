@@ -22,6 +22,7 @@ from fastapi import FastAPI
 from api.admin import router as admin_router
 from api.gifts import router as gifts_router
 from api.auth import router as auth_router
+from api.internal_worker import router as internal_worker_router
 
 from services.database import get_redis
 from services.notifications.interface import (
@@ -151,3 +152,4 @@ app = FastAPI(
 app.include_router(admin_router, prefix="/api")
 app.include_router(gifts_router, prefix="/api")
 app.include_router(auth_router, prefix="/api")
+app.include_router(internal_worker_router, prefix="/api")

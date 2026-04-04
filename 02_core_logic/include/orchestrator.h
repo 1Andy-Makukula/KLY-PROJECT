@@ -11,8 +11,8 @@
 #include <random>
 #include <sw/redis++/redis++.h>
 
-namespace Kithly {
-namespace Orchestrator {
+namespace kithly {
+namespace orchestrator {
 
 /**
  * Generates a secure 8-character token (XXXX-XXXX).
@@ -30,5 +30,5 @@ std::string generate_handshake_token();
  */
 void process_gift_job(const std::string& raw_json, sw::redis::Redis& redis);
 
-} // namespace Orchestrator
-} // namespace Kithly
+} // namespace orchestrator
+} // namespace kithly

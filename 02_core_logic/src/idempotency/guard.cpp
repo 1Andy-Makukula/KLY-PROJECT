@@ -57,9 +57,9 @@ public:
             return Result<CheckResult>::fail(db_result.error.value_or("Database error"));
         }
         
-        if (db_result.value->has_value()) {
+        if (db_result.value.has_value()) {
             // Found in DB - cache it and return
-            auto& tx = **db_result.value;
+            auto& tx = *db_result.value;
             cache_transaction(idempotency_key, tx);
             return Result<CheckResult>::ok({true, tx});
         }
@@ -152,7 +152,7 @@ private:
     static constexpr auto RESERVATION_TTL = std::chrono::seconds(30);
     
     void cache_transaction(const UUID& key, const GiftTransaction& tx) {
-        cache_[key] = {tx, std::chrono::steady_clock::now()};
+        cache_[key] = CacheEntry{tx, std::chrono::steady_clock::now()};
     }
     
     void cleanup_expired_reservations() {

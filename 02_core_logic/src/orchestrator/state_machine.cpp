@@ -111,60 +111,60 @@ private:
     // Status-specific handlers
     Result<GiftTransaction> handle_payment_confirmed(GiftTransaction& gift) {
         gift.paid_at = std::chrono::system_clock::now();
-        return gift_repo_->update_status(gift.tx_id, GiftStatus::PAID, gift.version);
+        return gift_repo_->update_status(gift.tx_id, status_to_db_code(GiftStatus::PAID), gift.version);
     }
     
     Result<GiftTransaction> handle_rider_assigned(GiftTransaction& gift, const UUID& rider_id) {
         gift.rider_id = rider_id;
         gift.assigned_at = std::chrono::system_clock::now();
         auto assigned = gift_repo_->assign_rider(gift.tx_id, rider_id);
-        if (!assigned.success) return assigned;
-        return gift_repo_->update_status(gift.tx_id, GiftStatus::ASSIGNED, gift.version);
+        if (!assigned.success) return Result<GiftTransaction>::fail(*assigned.error);
+        return gift_repo_->update_status(gift.tx_id, status_to_db_code(GiftStatus::ASSIGNED), gift.version);
     }
     
     Result<GiftTransaction> handle_pickup_started(GiftTransaction& gift) {
-        return gift_repo_->update_status(gift.tx_id, GiftStatus::PICKUP_EN_ROUTE, gift.version);
+        return gift_repo_->update_status(gift.tx_id, status_to_db_code(GiftStatus::PICKUP_EN_ROUTE), gift.version);
     }
     
     Result<GiftTransaction> handle_picked_up(GiftTransaction& gift) {
         gift.picked_up_at = std::chrono::system_clock::now();
         // TODO: Verify pickup evidence exists
-        return gift_repo_->update_status(gift.tx_id, GiftStatus::PICKED_UP, gift.version);
+        return gift_repo_->update_status(gift.tx_id, status_to_db_code(GiftStatus::PICKED_UP), gift.version);
     }
     
     Result<GiftTransaction> handle_delivery_started(GiftTransaction& gift) {
-        return gift_repo_->update_status(gift.tx_id, GiftStatus::DELIVERY_EN_ROUTE, gift.version);
+        return gift_repo_->update_status(gift.tx_id, status_to_db_code(GiftStatus::DELIVERY_EN_ROUTE), gift.version);
     }
     
     Result<GiftTransaction> handle_delivered(GiftTransaction& gift) {
         gift.delivered_at = std::chrono::system_clock::now();
         // TODO: Verify delivery evidence exists
-        return gift_repo_->update_status(gift.tx_id, GiftStatus::DELIVERED, gift.version);
+        return gift_repo_->update_status(gift.tx_id, status_to_db_code(GiftStatus::DELIVERED), gift.version);
     }
     
     Result<GiftTransaction> handle_confirmed(GiftTransaction& gift) {
         gift.confirmed_at = std::chrono::system_clock::now();
-        return gift_repo_->update_status(gift.tx_id, GiftStatus::CONFIRMED, gift.version);
+        return gift_repo_->update_status(gift.tx_id, status_to_db_code(GiftStatus::CONFIRMED), gift.version);
     }
     
     Result<GiftTransaction> handle_gratitude_recorded(GiftTransaction& gift) {
         // TODO: Verify gratitude message exists
-        return gift_repo_->update_status(gift.tx_id, GiftStatus::GRATITUDE_SENT, gift.version);
+        return gift_repo_->update_status(gift.tx_id, status_to_db_code(GiftStatus::GRATITUDE_SENT), gift.version);
     }
     
     Result<GiftTransaction> handle_completed(GiftTransaction& gift) {
         gift.completed_at = std::chrono::system_clock::now();
-        return gift_repo_->update_status(gift.tx_id, GiftStatus::COMPLETED, gift.version);
+        return gift_repo_->update_status(gift.tx_id, status_to_db_code(GiftStatus::COMPLETED), gift.version);
     }
     
     Result<GiftTransaction> handle_dispute_raised(GiftTransaction& gift) {
         // TODO: Create dispute record
-        return gift_repo_->update_status(gift.tx_id, GiftStatus::DISPUTED, gift.version);
+        return gift_repo_->update_status(gift.tx_id, status_to_db_code(GiftStatus::DISPUTED), gift.version);
     }
     
     Result<GiftTransaction> handle_dispute_resolved(GiftTransaction& gift) {
         // TODO: Update dispute record
-        return gift_repo_->update_status(gift.tx_id, GiftStatus::RESOLVED, gift.version);
+        return gift_repo_->update_status(gift.tx_id, status_to_db_code(GiftStatus::RESOLVED), gift.version);
     }
 };
 
